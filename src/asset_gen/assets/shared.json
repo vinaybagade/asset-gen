@@ -1,0 +1,6 @@
+{
+  "style": "Realistic modern aviation game asset, physically plausible proportions, restrained surface detail readable at mobile-game scale, PBR materials, consistent neutral daylight, no text, no logos, no watermarks.",
+  "mesh_prompt": "Single isolated object, three-quarter view from slightly above, entire object visible with generous margin, plain white background, even diffuse studio lighting, no ground plane, no cast shadow, no diorama, no other objects, no motion blur. Show exactly one view, never a reference sheet.",
+  "aircraft_prompt": "Aircraft must have symmetric wings, clearly separated tail fins, closed canopy, and retracted landing gear.",
+  "non_aircraft_prompt": "Show only the requested object and nothing else. No aircraft, no jets, no vehicles, no people, and no additional objects of any kind."
+}

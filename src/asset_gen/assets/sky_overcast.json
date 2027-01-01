@@ -1,0 +1,9 @@
+{
+  "id": "sky_overcast",
+  "kind": "image",
+  "category": "background",
+  "seed": 1402,
+  "width": 2048,
+  "height": 1024,
+  "prompt": "Wide sky background plate, layered realistic overcast clouds with soft diffuse lighting, no ground, no buildings, no aircraft. This is a flat background reference, not a validated seamless panorama."
+}

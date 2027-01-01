@@ -1,0 +1,12 @@
+{
+  "id": "effect_contrail",
+  "kind": "particle",
+  "category": "effect",
+  "seed": 1904,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single horizontal soft white vapor contrail streak texture, straight fading trail, isolated on a plain white background, no other objects, no text.",
+  "particle": {
+    "preset": "contrail"
+  }
+}

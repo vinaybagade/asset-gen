@@ -24,13 +24,25 @@ mesh_spec.loader.exec_module(mesh_worker)
 class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.config = pipeline.read_json(pipeline.ROOT / "pipeline.json")
-        self.catalog = pipeline.read_json(pipeline.ROOT / "catalog.json")
+        self.catalog = pipeline.load_catalog(pipeline.ROOT / "assets")
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
 
     def job(self, index=0):
         return pipeline.make_job(self.config, self.catalog, self.catalog["assets"][index], self.directory)
+
+    def test_load_catalog_directory_form(self):
+        catalog = pipeline.load_catalog(pipeline.ROOT / "assets")
+        self.assertEqual(len(catalog["assets"]), 31)
+        self.assertIn("style", catalog)
+        self.assertEqual(catalog["assets"][0]["id"], "cargo_ship")  # sorted by file name
+        bad = self.directory / "bad"
+        bad.mkdir()
+        (bad / "shared.json").write_text("{}")
+        (bad / "wrong.json").write_text('{"id": "other", "kind": "image", "category": "x", "seed": 1, "prompt": "p"}')
+        with self.assertRaises(ValueError):
+            pipeline.load_catalog(bad)
 
     def test_catalog_and_config_valid(self):
         pipeline.validate(self.config, self.catalog)
@@ -264,7 +276,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_export_godot_subset_preserves_catalog(self):
         self.config["output_dir"] = str(self.directory / "assets")
-        assets = self.catalog["assets"][:2]
+        assets = [a for a in self.catalog["assets"] if a["kind"] == "mesh"][:2]
         for asset in assets:
             root = Path(self.config["output_dir"]) / asset["id"]
             root.mkdir(parents=True)

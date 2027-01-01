@@ -1,0 +1,9 @@
+{
+  "id": "jet_selection_drone",
+  "kind": "image",
+  "category": "selection",
+  "seed": 1804,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single unmanned jet aircraft in three-quarter view, compact flying-wing configuration, gray composite material, subtle recessed panels and a single rear engine exhaust, centred with the entire aircraft visible, plain background, no text."
+}

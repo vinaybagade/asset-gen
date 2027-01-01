@@ -1,0 +1,9 @@
+{
+  "id": "pilot_rookie",
+  "kind": "image",
+  "category": "portrait",
+  "seed": 1704,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single pilot bust portrait, a rookie pilot in a modern flight suit with a helmet under the chin, facing the camera, neutral studio lighting, plain background, no text."
+}

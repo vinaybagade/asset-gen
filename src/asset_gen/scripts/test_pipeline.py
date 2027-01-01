@@ -35,10 +35,15 @@ def main():
     parser.add_argument("--quick", action="store_true", help="512 reconstruction and fewer/smaller frames; real models")
     args = parser.parse_args()
     config = json.loads((ROOT / "pipeline.json").read_text())
-    catalog = json.loads((ROOT / config["catalog"]).read_text())
+    catalog_path = ROOT / config["catalog"]
+    if catalog_path.is_dir():
+        shared = json.loads((catalog_path / "shared.json").read_text())
+        catalog = {**shared, "assets": [json.loads(f.read_text()) for f in sorted(catalog_path.glob("*.json")) if f.name != "shared.json"]}
+    else:
+        catalog = json.loads(catalog_path.read_text())
     mesh_ids = {asset["id"] for asset in catalog["assets"] if asset["kind"] == "mesh"}
     if args.asset not in mesh_ids:
-        parser.error("--asset must select one mesh asset from catalog.json")
+        parser.error("--asset must select one mesh asset from the catalog")
     if args.quick:
         config["output_dir"] = "output/test-assets"
         config["trellis"].update(pipeline_type="512", texture_size=1024, decimation_target=40000)

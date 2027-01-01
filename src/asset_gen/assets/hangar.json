@@ -1,0 +1,13 @@
+{
+  "id": "hangar",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1301,
+  "size_m": 35.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A single modern military airfield hangar building, corrugated steel roof and concrete walls, closed wide hangar doors, realistic weathering, no surrounding terrain."
+}

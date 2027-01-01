@@ -1,0 +1,7 @@
+{
+  "id": "terrain_ocean",
+  "kind": "image",
+  "category": "texture",
+  "seed": 1502,
+  "prompt": "Orthographic overhead deep blue ocean surface texture source, subtle small wave variation, even lighting, no shore, no boats, no horizon, no sun reflection. Suitable for later seamless tiling cleanup."
+}

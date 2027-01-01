@@ -1,0 +1,13 @@
+{
+  "id": "pine_tree",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1305,
+  "size_m": 12.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "One mature pine tree, visible trunk and dense dark green foliage, realistic natural silhouette, no surrounding ground or other plants."
+}

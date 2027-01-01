@@ -1,0 +1,13 @@
+{
+  "id": "radar_station",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1303,
+  "size_m": 8.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A single ground radar station game prop, fixed radar dish on a compact steel support and concrete base, realistic olive-gray painted metal."
+}

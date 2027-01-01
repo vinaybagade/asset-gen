@@ -1,0 +1,9 @@
+{
+  "id": "sky_clear",
+  "kind": "image",
+  "category": "background",
+  "seed": 1401,
+  "width": 2048,
+  "height": 1024,
+  "prompt": "Wide sky background plate, clear blue midday sky with a few distant thin white clouds, no ground, no horizon objects, no sun disk, no aircraft. This is a flat background reference, not a validated seamless panorama."
+}

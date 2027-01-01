@@ -1,0 +1,9 @@
+{
+  "id": "pilot_commander",
+  "kind": "image",
+  "category": "portrait",
+  "seed": 1701,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single pilot bust portrait, a confident commander in a modern flight suit with a helmet under the chin, facing the camera, neutral studio lighting, plain background, no text."
+}

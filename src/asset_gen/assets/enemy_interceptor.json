@@ -1,0 +1,13 @@
+{
+  "id": "enemy_interceptor",
+  "kind": "mesh",
+  "category": "aircraft",
+  "seed": 1102,
+  "size_m": 16.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "An original modern interceptor jet, long pointed nose, delta wings, twin tail fins, dark gray fuselage with small muted red identification panels, clean external silhouette."
+}

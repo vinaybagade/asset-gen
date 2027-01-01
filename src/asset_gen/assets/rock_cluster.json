@@ -1,0 +1,13 @@
+{
+  "id": "rock_cluster",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1304,
+  "size_m": 6.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A compact connected cluster of three weathered granite boulders, realistic gray rock material with broad readable shapes, no vegetation or ground plane."
+}

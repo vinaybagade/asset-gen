@@ -1,0 +1,18 @@
+{
+  "id": "runway",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1601,
+  "size_m": 120.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "lod_triangles": [
+    12000,
+    6000,
+    3500
+  ],
+  "prompt": "A single straight aircraft runway strip, dark asphalt surface with a white centreline and threshold markings, low concrete edge barriers, no aircraft, no surrounding terrain, no text."
+}

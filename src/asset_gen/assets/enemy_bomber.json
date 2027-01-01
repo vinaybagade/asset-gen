@@ -1,0 +1,13 @@
+{
+  "id": "enemy_bomber",
+  "kind": "mesh",
+  "category": "aircraft",
+  "seed": 1103,
+  "size_m": 28.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "An original modern heavy bomber aircraft, broad swept wings, four integrated jet engines, realistic gray metal fuselage, readable simple silhouette, retracted undercarriage."
+}

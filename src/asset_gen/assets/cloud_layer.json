@@ -1,0 +1,9 @@
+{
+  "id": "cloud_layer",
+  "kind": "image",
+  "category": "background",
+  "seed": 1605,
+  "width": 2048,
+  "height": 1024,
+  "prompt": "Wide cloud layer background plate, scattered soft white cumulus clouds on a pale blue sky, even daylight, no ground, no horizon objects, no aircraft, no sun disk. This is a flat background reference, not a validated seamless panorama."
+}

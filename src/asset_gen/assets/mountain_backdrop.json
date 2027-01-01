@@ -1,0 +1,9 @@
+{
+  "id": "mountain_backdrop",
+  "kind": "image",
+  "category": "background",
+  "seed": 1604,
+  "width": 2048,
+  "height": 1024,
+  "prompt": "Wide distant mountain backdrop plate, layered rocky mountain ridges under a pale blue sky, hazy atmospheric depth, no foreground ground, no buildings, no aircraft, no sun disk. This is a flat background reference, not a validated seamless panorama."
+}

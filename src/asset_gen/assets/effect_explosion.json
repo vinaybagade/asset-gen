@@ -1,0 +1,12 @@
+{
+  "id": "effect_explosion",
+  "kind": "particle",
+  "category": "effect",
+  "seed": 1903,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single soft billboard explosion flash texture, bright orange fireball with gray smoke edges, isolated on a plain white background, no other objects, no text.",
+  "particle": {
+    "preset": "explosion"
+  }
+}

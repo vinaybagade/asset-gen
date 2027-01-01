@@ -1,0 +1,13 @@
+{
+  "id": "player_jet",
+  "kind": "mesh",
+  "category": "aircraft",
+  "seed": 1101,
+  "size_m": 15.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "An original modern single-seat air-superiority fighter jet, twin engines, swept wings, twin vertical stabilizers, gray titanium fuselage with subtle blue identification accents, clean external silhouette."
+}

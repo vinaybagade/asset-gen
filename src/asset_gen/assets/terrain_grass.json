@@ -1,0 +1,7 @@
+{
+  "id": "terrain_grass",
+  "kind": "image",
+  "category": "texture",
+  "seed": 1501,
+  "prompt": "Orthographic overhead grass and earth albedo texture source, broad natural variation, flat even lighting, no shadows, no perspective, no distinct large objects. Suitable for later seamless tiling cleanup."
+}

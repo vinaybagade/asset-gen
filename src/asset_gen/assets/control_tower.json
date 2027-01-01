@@ -1,0 +1,13 @@
+{
+  "id": "control_tower",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1302,
+  "size_m": 25.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A single airport control tower, concrete central shaft with a glass observation room on top, realistic industrial architecture, no surrounding buildings."
+}

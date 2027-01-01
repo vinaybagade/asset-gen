@@ -1,0 +1,13 @@
+{
+  "id": "cargo_ship",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1602,
+  "size_m": 80.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A single large ocean cargo ship, hull with a raised bridge superstructure and stacked shipping containers, realistic painted metal, no people, no water, no wake."
+}

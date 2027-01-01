@@ -1,0 +1,12 @@
+{
+  "id": "effect_fire",
+  "kind": "particle",
+  "category": "effect",
+  "seed": 1902,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "A single soft billboard fire burst texture, orange and yellow flame cloud with soft edges, isolated on a plain white background, no other objects, no text.",
+  "particle": {
+    "preset": "fire"
+  }
+}

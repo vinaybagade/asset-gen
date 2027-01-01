@@ -76,5 +76,5 @@
       "angle_range": [-10, 10]
     }
   },
-  "catalog": "catalog.json"
+  "catalog": "assets"
 }

@@ -1,0 +1,13 @@
+{
+  "id": "missile",
+  "kind": "mesh",
+  "category": "prop",
+  "seed": 1201,
+  "size_m": 3.5,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A fictional game aircraft missile prop, slender pale gray body with small symmetrical stabilizing fins and a dark nose cap, no markings, no exhaust flame."
+}

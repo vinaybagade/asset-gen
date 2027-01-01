@@ -52,6 +52,24 @@ def read_json(path):
     return json.loads(Path(path).read_text())
 
 
+def load_catalog(path):
+    """Load a catalog: a directory of one JSON file per asset plus a
+    shared.json (style/mesh prompts), or a single legacy catalog file."""
+    path = Path(path)
+    if not path.is_dir():
+        return read_json(path)
+    shared = read_json(path / "shared.json") if (path / "shared.json").is_file() else {}
+    assets = []
+    for file in sorted(path.glob("*.json")):
+        if file.name == "shared.json":
+            continue
+        asset = read_json(file)
+        if asset.get("id") != file.stem:
+            raise ValueError(f"{file}: asset id {asset.get('id')!r} does not match file name {file.stem!r}")
+        assets.append(asset)
+    return {**shared, "assets": assets}
+
+
 def write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -533,7 +551,7 @@ def main(argv=None):
     if not config_path.is_absolute():
         config_path = Path.cwd() / config_path
     config = read_json(config_path)
-    catalog = read_json(resolve(config["catalog"], config_path.parent))
+    catalog = load_catalog(resolve(config["catalog"], config_path.parent))
     validate(config, catalog)
     if args.command == "models":
         return model_status(config, args.download)

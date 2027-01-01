@@ -1,0 +1,13 @@
+{
+  "id": "fuel_tank",
+  "kind": "mesh",
+  "category": "scenery",
+  "seed": 1603,
+  "size_m": 12.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "A single horizontal cylindrical aviation fuel storage tank on steel support legs, pale gray painted metal with a small top access hatch, no pipes or surrounding buildings."
+}

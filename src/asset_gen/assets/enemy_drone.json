@@ -1,0 +1,13 @@
+{
+  "id": "enemy_drone",
+  "kind": "mesh",
+  "category": "aircraft",
+  "seed": 1104,
+  "size_m": 8.0,
+  "rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "prompt": "An original unmanned jet aircraft, compact flying-wing configuration, gray composite material, subtle recessed panels and a single rear engine exhaust."
+}
