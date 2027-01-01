@@ -100,7 +100,8 @@ def main():
         clone("https://github.com/VAST-AI-Research/UniRig.git", vendor / "UniRig")
         pip("torch", "torchvision", "numpy==1.26.4")
         if (vendor / "UniRig" / "requirements.txt").is_file():
-            run([uv, "pip", "install", "--python", python,
+            # flash-attn builds against the already-installed torch.
+            run([uv, "pip", "install", "--python", python, "--no-build-isolation",
                  "-r", str(vendor / "UniRig" / "requirements.txt")], env=environment)
     else:
         vendor = ROOT / "vendor"
