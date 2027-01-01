@@ -1,0 +1,8 @@
+.venv*/
+vendor/
+output/
+godot-preview/generated/
+godot-preview/.godot/
+__pycache__/
+*.pyc
+*.log

@@ -1,0 +1,80 @@
+{
+  "output_dir": "output/assets",
+  "runtimes": {
+    "image_python": ".venv-image/bin/python",
+    "trellis_python": ".venv-trellis/bin/python",
+    "tools_python": ".venv-tools/bin/python",
+    "trellis_repo": "vendor/TRELLIS.2",
+    "cuda_home": "vendor/cuda-12.4",
+    "blender": "blender"
+  },
+  "image": {
+    "model": "black-forest-labs/FLUX.2-klein-4B",
+    "width": 1024,
+    "height": 1024,
+    "steps": 4,
+    "cpu_offload": false
+  },
+  "trellis": {
+    "model": "microsoft/TRELLIS.2-4B",
+    "background_model": "ZhengPeng7/BiRefNet",
+    "pipeline_type": "1024_cascade",
+    "load_device": "cuda",
+    "low_vram": false,
+    "decimation_target": 100000,
+    "texture_size": 2048,
+    "remesh": false
+  },
+  "blender": {
+    "lod_triangles": [12000, 6000, 2500],
+    "texture_size": 2048,
+    "frame_size": 512,
+    "frames": 24,
+    "fps": 24,
+    "samples": 16,
+    "render_device": "CPU",
+    "camera_azimuth_deg": -135,
+    "camera_elevation_deg": 22,
+    "clips": ["idle", "bank_left", "bank_right", "pitch_up", "turntable"]
+  },
+  "background_model": "ZhengPeng7/BiRefNet",
+  "particles": {
+    "smoke": {
+      "amount": 32, "lifetime": 2.0, "one_shot": false, "explosiveness": 0.0,
+      "blending": "alpha", "emission_shape": "sphere", "emission_radius": 0.3,
+      "direction": [0, 1, 0], "spread": 25, "velocity": [1.0, 2.0],
+      "gravity": [0, 0.4, 0], "damping": [0.5, 1.0], "quad_size": 2.0,
+      "scale_curve": [[0, 0.4], [0.3, 0.8], [1.0, 1.6]],
+      "opacity_curve": [[0, 0], [0.15, 0.7], [1.0, 0]],
+      "angle_range": [-180, 180]
+    },
+    "fire": {
+      "amount": 24, "lifetime": 0.6, "one_shot": false, "explosiveness": 0.0,
+      "blending": "additive", "emission_shape": "sphere", "emission_radius": 0.25,
+      "direction": [0, 1, 0], "spread": 30, "velocity": [1.5, 3.0],
+      "gravity": [0, 1.0, 0], "damping": [0.5, 1.0], "quad_size": 1.5,
+      "scale_curve": [[0, 1.2], [0.4, 1.0], [1.0, 0.3]],
+      "opacity_curve": [[0, 0.9], [0.5, 0.6], [1.0, 0]],
+      "angle_range": [-180, 180]
+    },
+    "explosion": {
+      "amount": 40, "lifetime": 1.2, "one_shot": true, "explosiveness": 1.0,
+      "blending": "additive", "emission_shape": "sphere", "emission_radius": 0.2,
+      "direction": [0, 1, 0], "spread": 180, "velocity": [3.0, 8.0],
+      "gravity": [0, 0.5, 0], "damping": [1.0, 2.0], "quad_size": 2.5,
+      "scale_curve": [[0, 0.5], [0.3, 1.5], [1.0, 2.2]],
+      "opacity_curve": [[0, 1.0], [0.4, 0.7], [1.0, 0]],
+      "angle_range": [-180, 180]
+    },
+    "contrail": {
+      "amount": 48, "lifetime": 3.0, "one_shot": false, "explosiveness": 0.0,
+      "blending": "alpha", "emission_shape": "sphere", "emission_radius": 0.2,
+      "direction": [0, 0, 1], "spread": 10, "velocity": [2.0, 4.0],
+      "gravity": [0, 0, 0], "damping": [0.2, 0.5], "quad_size": 1.0,
+      "scale_curve": [[0, 0.6], [0.5, 1.0], [1.0, 1.4]],
+      "opacity_curve": [[0, 0], [0.2, 0.5], [1.0, 0]],
+      "angle_range": [-10, 10]
+    }
+  },
+  "catalog": "catalog.json"
+}
