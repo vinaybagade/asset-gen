@@ -7,7 +7,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = Path(__file__).resolve().parent
+# Checkout root (…/asset-gen); godot-preview and tests/ live there.
+ROOT = SCRIPT_DIR.parents[2]
+
+
+def tool_home():
+    return Path(os.environ.get("ASSET_GEN_HOME") or Path.home() / ".local/share/asset-gen")
 
 
 def run(command, log=None):
@@ -43,12 +49,12 @@ def main():
     config_path = test_root / ("quick.json" if args.quick else "full.json")
     config_path.write_text(json.dumps(config, indent=2) + "\n")
     python = sys.executable
-    tools = ROOT / config["runtimes"]["tools_python"]
+    tools = tool_home() / config["runtimes"]["tools_python"]
     prefix = [python, ROOT / "pipeline.py", "--config", config_path]
     run([*prefix, "doctor", "--deep"])
     run([*prefix, "run", "--asset", args.asset])
     directory = ROOT / config["output_dir"] / args.asset
-    run([tools, ROOT / "scripts/verify_artifacts.py", directory])
+    run([tools, SCRIPT_DIR / "verify_artifacts.py", directory])
     run([*prefix, "export-godot", "--asset", args.asset])
     binary = os.environ.get("GODOT_BIN", str(ROOT / "vendor/godot/Godot_v4.5.1-stable_linux.x86_64"))
     if not Path(binary).is_file():

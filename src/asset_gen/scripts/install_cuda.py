@@ -8,13 +8,23 @@ import tarfile
 import tempfile
 from urllib.request import urlopen
 
-ROOT = Path(__file__).resolve().parents[1]
+def tool_home():
+    return Path(os.environ.get("ASSET_GEN_HOME") or Path.home() / ".local/share/asset-gen")
+
+
+ROOT = tool_home()
 BASE = "https://developer.download.nvidia.com/compute/cuda/redist/"
 
 
 def main():
-    prefix = ROOT / "vendor/cuda-12.4"
-    cache = ROOT / "vendor/cuda-downloads"
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--home", type=Path, default=None)
+    args = parser.parse_args()
+    root = args.home.resolve() if args.home else ROOT
+    prefix = root / "vendor/cuda-12.4"
+    cache = root / "vendor/cuda-downloads"
     cache.mkdir(parents=True, exist_ok=True)
     manifest = json.load(urlopen(BASE + "redistrib_12.4.1.json", timeout=30))
     for component in ("cuda_nvcc", "cuda_cudart", "cuda_cccl"):

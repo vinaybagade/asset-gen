@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asset-gen"
+version = "0.1.0"
+description = "Local FLUX -> TRELLIS.2 -> Blender game-asset pipeline, with particle effects"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "vinaybagade" }]
+keywords = ["game-assets", "flux", "trellis", "blender", "godot"]
+# The coordinator itself is stdlib-only. Heavy dependencies (torch, diffusers,
+# TRELLIS.2 native extensions) live in the venvs created by `asset-gen setup`.
+dependencies = []
+
+[project.scripts]
+asset-gen = "asset_gen.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+asset_gen = ["*.json"]

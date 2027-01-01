@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Exercise the installed CUDA extension ABI before downloading/loading a model."""
 import argparse
+import os
 from pathlib import Path
 import sys
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1] / "vendor/TRELLIS.2")
+    parser.add_argument("--repo", type=Path, default=Path(os.environ.get("ASSET_GEN_HOME") or Path.home() / ".local/share/asset-gen") / "vendor/TRELLIS.2")
     args = parser.parse_args()
     sys.path.insert(0, str(args.repo))
     import torch

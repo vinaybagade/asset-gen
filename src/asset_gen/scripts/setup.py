@@ -9,14 +9,19 @@ import shutil
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+def tool_home():
+    """Where venvs and vendor/ live; never inside a game project."""
+    return Path(os.environ.get("ASSET_GEN_HOME") or Path.home() / ".local/share/asset-gen")
+
+
+ROOT = tool_home()  # venvs, vendor/, lockfiles live here, not in the package
 TRELLIS_REVISION = "75fbf0183001ed9876c8dbb35de6b68552ee08bd"
 DIFFUSERS_REVISION = "e4de37173a69081565cd9f93feb7861351122423"
 
 
-def run(command, cwd=ROOT, env=None):
+def run(command, cwd=None, env=None):
     print("+ " + " ".join(map(str, command)), flush=True)
-    subprocess.run(list(map(str, command)), cwd=cwd, env=env, check=True)
+    subprocess.run(list(map(str, command)), cwd=cwd or ROOT, env=env, check=True)
 
 
 def clone(url, directory, revision=None, env=None):
@@ -37,7 +42,11 @@ def clone(url, directory, revision=None, env=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--component", choices=["tools", "image", "trellis"], required=True)
+    parser.add_argument("--home", type=Path, default=None, help="tool home (default: ASSET_GEN_HOME or ~/.local/share/asset-gen)")
     args = parser.parse_args()
+    global ROOT
+    if args.home:
+        ROOT = args.home.resolve()
     uv = shutil.which("uv")
     if not uv:
         raise RuntimeError("Install uv first: https://docs.astral.sh/uv/getting-started/installation/")
@@ -58,6 +67,7 @@ def main():
     venv = ROOT / f".venv-{args.component}"
     version = "3.10" if args.component == "trellis" else "3.12"
     if not venv.exists():
+        venv.parent.mkdir(parents=True, exist_ok=True)
         run([uv, "venv", "--seed", "--python", version, venv])
     python = venv / "bin/python"
 

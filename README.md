@@ -27,7 +27,7 @@ produce an RGBA `texture.png`, and a `particle.json` preset describes how
 Godot should animate many copies of it at runtime. They never go through
 TRELLIS or Blender. The cutout stage runs in the TRELLIS environment (which
 already carries BiRefNet's dependencies); it falls back to CPU when no CUDA
-device is visible, e.g. `CUDA_VISIBLE_DEVICES= python3 pipeline.py run
+device is visible, e.g. `CUDA_VISIBLE_DEVICES= asset-gen run
 --asset effect_smoke --stage cutout`.
 
 ## Input
@@ -89,19 +89,42 @@ entries produce `texture.png` (transparent cutout) and `particle.json`
 A [sample turntable GIF](output/previews/player_jet_turntable.gif) was created from
 the generated jet's renders. Automatic GIF export is not yet implemented.
 
-## How to run
+## Install
 
-Run commands from the project root after completing setup.
+Install the `asset-gen` command from GitHub (requires [uv](https://docs.astral.sh/uv/getting-started/installation/)):
+
+```bash
+uv tool install git+https://github.com/vinaybagade/asset-gen
+```
+
+Then create the runtime environments and check the installation:
+
+```bash
+asset-gen setup          # venvs + CUDA + TRELLIS.2, under ~/.local/share/asset-gen
+asset-gen models         # report which model weights are cached
+asset-gen doctor --deep  # check runtimes and CUDA operations
+```
+
+Tool state (venvs, `vendor/`, lockfiles) lives under the tool home
+(`ASSET_GEN_HOME`, default `~/.local/share/asset-gen`), never inside a game
+project. Output defaults to `./output/assets` relative to your current
+directory; use `--config` to point at a different catalog. The root
+`pipeline.py` remains as a backwards-compatible shim for checkouts.
+
+## How to run
 
 ```bash
 # Check the installation and CUDA operations.
-python3 pipeline.py doctor --deep
+asset-gen doctor --deep
 
 # List available assets.
-python3 pipeline.py list
+asset-gen list
 
 # Generate an asset from the catalog.
-python3 pipeline.py run --asset player_jet
+asset-gen run --asset player_jet
+
+# Check which stages are done for an asset.
+asset-gen status --asset player_jet
 ```
 
 Replace `player_jet` with your asset ID, such as `example_prop` after adding it
@@ -120,8 +143,8 @@ Completed, unchanged stages are reused automatically.
 ### Generate a particle effect
 
 ```bash
-python3 pipeline.py run --asset effect_smoke
-python3 pipeline.py export-godot --asset effect_smoke
+asset-gen run --asset effect_smoke
+asset-gen export-godot --asset effect_smoke
 ```
 
 This produces `texture.png` and `particle.json`; build a live emitter in
@@ -132,7 +155,7 @@ playback of the generated preset is not yet verified.
 ### Use a reference image
 
 ```bash
-python3 pipeline.py run --asset player_jet --reference /path/to/reference.png
+asset-gen run --asset player_jet --reference /path/to/reference.png
 ```
 
 ### Use an existing 3D model
@@ -140,15 +163,15 @@ python3 pipeline.py run --asset player_jet --reference /path/to/reference.png
 Import the GLB, then run the Blender and packing stages:
 
 ```bash
-python3 pipeline.py run --asset player_jet --stage mesh --mesh-file /path/to/model.glb
-python3 pipeline.py run --asset player_jet --stage blender
-python3 pipeline.py run --asset player_jet --stage pack
+asset-gen run --asset player_jet --stage mesh --mesh-file /path/to/model.glb
+asset-gen run --asset player_jet --stage blender
+asset-gen run --asset player_jet --stage pack
 ```
 
 ### Preview in Godot
 
 ```bash
-python3 pipeline.py export-godot --asset player_jet
+asset-gen export-godot --asset player_jet
 ```
 
 Open `godot-preview/project.godot`. Arrow keys select an asset, Space cycles
@@ -157,7 +180,7 @@ animations, and R toggles camera orbit.
 To copy built assets into your own Godot project:
 
 ```bash
-python3 pipeline.py export-godot --asset player_jet --project /path/to/godot-project
+asset-gen export-godot --asset player_jet --project /path/to/godot-project
 ```
 
 For a 3D game, use the GLB models. Rendered frames and sprite sheets are useful
@@ -174,20 +197,21 @@ Blender 5.3.1, and Godot 4.5.1. Current native builds target Ada compute capabil
 8.9; other hardware may need build or memory-setting changes.
 
 ```bash
-python3 scripts/setup.py --component tools
-python3 scripts/setup.py --component image
-python3 scripts/install_cuda.py
-python3 scripts/setup.py --component trellis
+asset-gen setup           # tools + image + CUDA + trellis, in order
+asset-gen setup --component trellis   # just one component (tools|image|cuda|trellis)
 ```
 
-These commands create isolated Python environments and install CUDA build tools
-under `vendor/`. They do not change the NVIDIA driver.
+This creates isolated Python environments and installs CUDA build tools under
+the tool home (`~/.local/share/asset-gen`, override with `ASSET_GEN_HOME`).
+It does not change the NVIDIA driver. Use `asset-gen models --download` to
+prefetch FLUX, TRELLIS.2, and BiRefNet weights instead of downloading them on
+first use.
 
 TRELLIS uses the gated [DINOv3 model](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m).
 Request access through your Hugging Face account, then sign in locally:
 
 ```bash
-.venv-image/bin/hf auth login
+~/.local/share/asset-gen/.venv-image/bin/hf auth login
 ```
 
 Model weights download on first use and are cached. Inference runs locally.
@@ -201,9 +225,11 @@ export GODOT_BIN=/absolute/path/to/godot
 
 ## Configuration
 
-- [catalog.json](catalog.json): asset descriptions and shared visual style.
-- [pipeline.json](pipeline.json): models, runtime paths, mesh budgets, rendering,
+- `src/asset_gen/catalog.json`: asset descriptions and shared visual style.
+- `src/asset_gen/pipeline.json`: models, runtime paths, mesh budgets, rendering,
   and particle preset defaults (per-asset `particle` blocks override them).
+  Pass `--config /path/to/your.json` to use a project-specific configuration;
+  its `catalog` path is resolved relative to the config file.
 
 `size_m` sets the largest bounding-box dimension in meters. Use `rotation_deg`
 to correct an asset's orientation. Review the model before exporting it to a game.
@@ -217,7 +243,7 @@ parts require separate geometry and rigging.
 Run the real-model test, including artifact checks and Godot playback:
 
 ```bash
-python3 scripts/test_pipeline.py --asset player_jet
+python3 -m asset_gen.scripts.test_pipeline --asset player_jet
 ```
 
 Add `--quick` for a smaller reconstruction and fewer rendered frames.
@@ -227,8 +253,8 @@ Successful runs print `REAL_PIPELINE_TEST_PASSED`; reports are saved in
 For unit checks and a procedural smoke test that does not run the AI models:
 
 ```bash
-.venv-tools/bin/python -m unittest discover -s tests -v
-python3 pipeline.py smoke
+~/.local/share/asset-gen/.venv-tools/bin/python -m unittest discover -s tests -v
+asset-gen smoke
 ```
 
 The unit suite covers the particle stages (routing, preset defaults,
