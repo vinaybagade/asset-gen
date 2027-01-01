@@ -22,4 +22,4 @@ asset-gen = "asset_gen.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-asset_gen = ["*.json"]
+asset_gen = ["*.json", "assets/*.json"]
