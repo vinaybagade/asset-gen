@@ -103,7 +103,10 @@ def main():
             environment["PATH"] = str(cuda / "bin") + os.pathsep + environment["PATH"]
             environment["LD_LIBRARY_PATH"] = str(cuda / "lib64") + os.pathsep + environment.get("LD_LIBRARY_PATH", "")
         clone("https://github.com/VAST-AI-Research/UniRig.git", vendor / "UniRig")
-        pip("torch", "torchvision", "numpy==1.26.4")
+        # Pin to CUDA 12.4 builds: unpinned torch now ships CUDA 13.x,
+        # which has no flash-attn wheels for this toolkit.
+        pip("torch==2.6.0", "torchvision==0.21.0", "numpy==1.26.4",
+            extra=("--index-url", "https://download.pytorch.org/whl/cu124"))
         if (vendor / "UniRig" / "requirements.txt").is_file():
             # flash-attn builds against the already-installed torch.
             run([uv, "pip", "install", "--python", python, "--no-build-isolation",
