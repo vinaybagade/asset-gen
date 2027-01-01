@@ -93,10 +93,15 @@ def main():
             run([uv, "pip", "install", "--python", python,
                  "-r", str(vendor / "Particulate" / "requirements.txt")], env=environment)
     elif args.component == "rig":
-        # UniRig (Python 3.11, torch >= 2.3.1). spconv/torch_scatter wheels
-        # are CUDA-version specific; follow the repo README if pip fails.
+        # UniRig (Python 3.11, torch >= 2.3.1). flash-attn/spconv need
+        # CUDA_HOME set during their builds; use the vendored CUDA 12.4.
         vendor = ROOT / "vendor"
         vendor.mkdir(exist_ok=True)
+        cuda = Path(environment.get("CUDA_HOME", str(vendor / "cuda-12.4")))
+        if (cuda / "bin/nvcc").is_file():
+            environment["CUDA_HOME"] = str(cuda)
+            environment["PATH"] = str(cuda / "bin") + os.pathsep + environment["PATH"]
+            environment["LD_LIBRARY_PATH"] = str(cuda / "lib64") + os.pathsep + environment.get("LD_LIBRARY_PATH", "")
         clone("https://github.com/VAST-AI-Research/UniRig.git", vendor / "UniRig")
         pip("torch", "torchvision", "numpy==1.26.4")
         if (vendor / "UniRig" / "requirements.txt").is_file():
