@@ -2,6 +2,7 @@
 """Install NVIDIA's compiler/runtime redistributables under vendor, no sudo."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import tarfile
