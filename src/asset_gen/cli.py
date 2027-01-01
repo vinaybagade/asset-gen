@@ -52,6 +52,39 @@ def read_json(path):
     return json.loads(Path(path).read_text())
 
 
+def read_jsonc(path):
+    """Read JSON allowing // and /* */ comments outside strings (asset files)."""
+    text = Path(path).read_text()
+    out, i, in_string, escape = [], 0, False, False
+    while i < len(text):
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_string = False
+            i += 1
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif text[i:i + 2] == "//":
+            while i < len(text) and text[i] != "\n":
+                i += 1
+        elif text[i:i + 2] == "/*":
+            end = text.find("*/", i + 2)
+            if end == -1:
+                raise ValueError(f"{path}: unterminated /* comment")
+            i = end + 2
+        else:
+            out.append(ch)
+            i += 1
+    return json.loads("".join(out))
+
+
 def load_catalog(path):
     """Load a catalog: a directory of one JSON file per asset (each file's
     prompt is fully self-contained), or a single legacy catalog file."""
@@ -60,7 +93,7 @@ def load_catalog(path):
         return read_json(path)
     assets = []
     for file in sorted(path.glob("*.json")):
-        asset = read_json(file)
+        asset = read_jsonc(file)
         if asset.get("id") != file.stem:
             raise ValueError(f"{file}: asset id {asset.get('id')!r} does not match file name {file.stem!r}")
         assets.append(asset)
@@ -502,6 +535,127 @@ def show_status(config, catalog, asset_id, as_json=False):
     return 0
 
 
+INIT_CONFIG = """{
+  "catalog": "assets",
+  "output_dir": "output/assets"
+}
+"""
+
+INIT_EXAMPLE = """{
+  // id: unique name, lowercase letters/digits/underscores, must start with
+  // a letter. Must match the file name (example_prop.json). Becomes the
+  // output folder name.
+  "id": "example_prop",
+
+  // kind: which pipeline branch runs.
+  //   "mesh"     -> FLUX -> TRELLIS -> Blender -> pack (3D model + animation)
+  //   "image"    -> reference image only (portraits, skies, textures)
+  //   "particle" -> reference -> cutout -> preset (smoke, fire, explosions)
+  "kind": "mesh",
+
+  // category: a label for grouping (aircraft, scenery, prop, effect...).
+  // Today it also drives clips (aircraft get all 5, others get turntable)
+  // and grounding (scenery sits on the ground).
+  "category": "scenery",
+
+  // seed: integer. Same seed + same prompt = same image. Change it to
+  // get a different variation of the same asset.
+  "seed": 42,
+
+  // size_m: REQUIRED for mesh only. Real-world size in meters (largest
+  // dimension). Blender scales the mesh to exactly this. Remove for
+  // image/particle assets.
+  "size_m": 2.0,
+
+  // rotation_deg: optional [x, y, z] orientation fix applied in Blender,
+  // since the reconstruction does not know which way is up. Default [0, 0, 0].
+  "rotation_deg": [0, 0, 0],
+
+  // width / height: optional reference image size. Multiples of 16, >= 256.
+  // Default 1024x1024. Backgrounds often use 2048x1024. Relevant for
+  // image/particle assets; mesh references use the same defaults.
+  // "width": 1024,
+  // "height": 1024,
+
+  // lod_triangles: optional. Per-asset LOD budgets (positive integers,
+  // descending). Overrides the global budgets in pipeline.json.
+  // "lod_triangles": [12000, 6000, 2500],
+
+  // particle: REQUIRED for kind "particle" only. "preset" is mandatory
+  // (smoke, fire, explosion, contrail); every other field overrides the
+  // preset defaults in pipeline.json (amount, lifetime, velocity, gravity,
+  // scale_curve, opacity_curve, blending, ...).
+  // "particle": { "preset": "smoke" },
+
+  // style_reference: optional path to an approved PNG used as a style
+  // guide for FLUX. The file must exist.
+  // "style_reference": "/path/to/approved.png",
+
+  // prompt: REQUIRED. This is the COMPLETE prompt, used verbatim. Write
+  // everything in one string: the visual style, what the asset is, and
+  // framing rules (single isolated object, plain white background, no
+  // ground/shadow, no other objects) plus any asset-specific requirements
+  // (e.g. symmetric wings, retracted landing gear for aircraft).
+  "prompt": "Realistic game asset, physically plausible proportions, restrained surface detail, PBR materials, consistent neutral daylight, no text, no logos. A single weathered granite boulder, isolated on a plain white background. Single isolated object, three-quarter view from slightly above, entire object visible with generous margin, plain white background, even diffuse studio lighting, no ground plane, no cast shadow, no diorama, no other objects, no motion blur. Show exactly one view, never a reference sheet."
+}
+"""
+
+
+def init_project(path=".", force=False):
+    """Scaffold a minimal project: asset-gen.json + a commented example asset."""
+    root = Path(path).expanduser()
+    if not root.is_absolute():
+        root = Path.cwd() / root
+    files = {
+        root / "asset-gen.json": INIT_CONFIG,
+        root / "assets" / "example_prop.json": INIT_EXAMPLE,
+    }
+    existing = [str(p) for p in files if p.exists()]
+    if existing and not force:
+        raise RuntimeError(f"Refusing to overwrite existing files: {', '.join(existing)} "
+                           "(use --force to overwrite)")
+    for target, content in files.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+        print(f"Created {target}")
+    print("Next: edit assets/example_prop.json, then run:")
+    print("  asset-gen list")
+    print("  asset-gen run --asset example_prop --dry-run")
+    return 0
+
+
+def deep_merge(base, override):
+    """Recursively merge override into base; scalars and lists replace."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_config(config_path):
+    """Merge config layers: package defaults, then global
+    (~/.config/asset-gen/config.json), then the project file.
+
+    Returns (config, catalog_path); the catalog path is resolved relative
+    to whichever layer last set it.
+    """
+    config = read_json(ROOT / "pipeline.json")
+    catalog_source = ROOT
+    global_path = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "asset-gen" / "config.json"
+    layers = [(global_path, global_path.is_file()), (config_path, True)]
+    for path, present in layers:
+        if not present:
+            continue
+        layer = read_json(path)
+        if "catalog" in layer:
+            catalog_source = path.parent
+        config = deep_merge(config, layer)
+    return config, resolve(config["catalog"], catalog_source)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(ROOT / "pipeline.json"))
@@ -522,6 +676,9 @@ def main(argv=None):
             command.add_argument("--project", default="godot-preview")
     smoke = sub.add_parser("smoke", help="test Blender/packing with procedural test geometry, no AI weights")
     smoke.add_argument("--output", default="output/smoke")
+    init = sub.add_parser("init", help="scaffold a minimal project (config + example asset)")
+    init.add_argument("--path", default=".", help="project directory (default: current directory)")
+    init.add_argument("--force", action="store_true", help="overwrite existing files")
     setup = sub.add_parser("setup", help="create venvs and vendor/ under the tool home")
     setup.add_argument("--component", choices=("all", "tools", "image", "cuda", "trellis"), default="all")
     setup.add_argument("--home", type=Path, help="tool home (default: ASSET_GEN_HOME or ~/.local/share/asset-gen)")
@@ -531,13 +688,15 @@ def main(argv=None):
     status.add_argument("--asset", default="player_jet")
     status.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "init":
+        return init_project(args.path, args.force)
     if args.command == "setup":
         return run_setup(args.component, args.home)
     config_path = Path(args.config).expanduser()
     if not config_path.is_absolute():
         config_path = Path.cwd() / config_path
-    config = read_json(config_path)
-    catalog = load_catalog(resolve(config["catalog"], config_path.parent))
+    config, catalog_path = load_config(config_path)
+    catalog = load_catalog(catalog_path)
     validate(config, catalog)
     if args.command == "models":
         return model_status(config, args.download)

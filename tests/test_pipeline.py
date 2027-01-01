@@ -42,6 +42,35 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pipeline.load_catalog(bad)
 
+    def test_read_jsonc_strips_comments_but_not_strings(self):
+        path = self.directory / "commented.json"
+        path.write_text('{\n  // a comment\n  "prompt": "see http://example.com // not a comment",\n'
+                        '  /* block */ "id": "x", "seed": 1\n}')
+        data = pipeline.read_jsonc(path)
+        self.assertEqual(data["prompt"], "see http://example.com // not a comment")
+        self.assertEqual(data["id"], "x")
+
+    def test_init_scaffolds_loadable_project(self):
+        target = self.directory / "game"
+        self.assertEqual(pipeline.main(["init", "--path", str(target)]), 0)
+        self.assertTrue((target / "asset-gen.json").is_file())
+        catalog = pipeline.load_catalog(target / "assets")
+        self.assertEqual([a["id"] for a in catalog["assets"]], ["example_prop"])
+        pipeline.validate(pipeline.read_json(pipeline.ROOT / "pipeline.json"), catalog)
+        with self.assertRaises(RuntimeError):
+            pipeline.main(["init", "--path", str(target)])
+        self.assertEqual(pipeline.main(["init", "--path", str(target), "--force"]), 0)
+
+    def test_load_config_merges_partial_project_file_over_defaults(self):
+        project = self.directory / "asset-gen.json"
+        project.write_text('{"catalog": "assets", "output_dir": "out", "blender": {"frames": 12}}')
+        config, catalog_path = pipeline.load_config(project)
+        self.assertEqual(config["output_dir"], "out")
+        self.assertEqual(config["blender"]["frames"], 12)
+        self.assertEqual(config["blender"]["fps"], self.config["blender"]["fps"])  # inherited
+        self.assertEqual(config["image"]["model"], self.config["image"]["model"])  # inherited
+        self.assertEqual(catalog_path, self.directory / "assets")
+
     def test_catalog_and_config_valid(self):
         pipeline.validate(self.config, self.catalog)
 
