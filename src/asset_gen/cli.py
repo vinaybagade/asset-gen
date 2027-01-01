@@ -735,7 +735,7 @@ def main(argv=None):
     init.add_argument("--path", default=".", help="project directory (default: current directory)")
     init.add_argument("--force", action="store_true", help="overwrite existing files")
     setup = sub.add_parser("setup", help="create venvs and vendor/ under the tool home")
-    setup.add_argument("--component", choices=("all", "tools", "image", "cuda", "trellis"), default="all")
+    setup.add_argument("--component", choices=("all", "tools", "image", "cuda", "trellis", "articulate", "rig"), default="all")
     setup.add_argument("--home", type=Path, help="tool home (default: ASSET_GEN_HOME or ~/.local/share/asset-gen)")
     models = sub.add_parser("models", help="report cached model weights; --download prefetches them")
     models.add_argument("--download", action="store_true")
