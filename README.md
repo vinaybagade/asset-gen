@@ -33,7 +33,7 @@ device is visible, e.g. `CUDA_VISIBLE_DEVICES= asset-gen run
 ## Input
 
 Each run selects an asset from the catalog directory (`src/asset_gen/assets/`,
-one `<id>.json` file per asset plus a `shared.json` for shared prompts). An entry describes
+one `<id>.json` file per asset (each prompt is fully self-contained)). An entry describes
 what to generate and supplies its ID, category, seed, size, and orientation.
 
 For example, add a file `assets/example_prop.json` containing:
@@ -226,7 +226,7 @@ export GODOT_BIN=/absolute/path/to/godot
 
 ## Configuration
 
-- `src/asset_gen/assets/`: one JSON file per asset, plus `shared.json` for shared prompts.
+- `src/asset_gen/assets/`: one JSON file per asset, each with a fully self-contained prompt.
 - `src/asset_gen/pipeline.json`: models, runtime paths, mesh budgets, rendering,
   and particle preset defaults (per-asset `particle` blocks override them).
   Pass `--config /path/to/your.json` to use a project-specific configuration;

@@ -5,7 +5,7 @@
   "seed": 1904,
   "width": 1024,
   "height": 1024,
-  "prompt": "A single horizontal soft white vapor contrail streak texture, straight fading trail, isolated on a plain white background, no other objects, no text.",
+  "prompt": "Realistic modern aviation game asset, physically plausible proportions, restrained surface detail readable at mobile-game scale, PBR materials, consistent neutral daylight, no text, no logos, no watermarks. A single horizontal soft white vapor contrail streak texture, straight fading trail, isolated on a plain white background, no other objects, no text.",
   "particle": {
     "preset": "contrail"
   }

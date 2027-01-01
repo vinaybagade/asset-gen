@@ -37,8 +37,7 @@ def main():
     config = json.loads((ROOT / "pipeline.json").read_text())
     catalog_path = ROOT / config["catalog"]
     if catalog_path.is_dir():
-        shared = json.loads((catalog_path / "shared.json").read_text())
-        catalog = {**shared, "assets": [json.loads(f.read_text()) for f in sorted(catalog_path.glob("*.json")) if f.name != "shared.json"]}
+        catalog = {"assets": [json.loads(f.read_text()) for f in sorted(catalog_path.glob("*.json"))]}
     else:
         catalog = json.loads(catalog_path.read_text())
     mesh_ids = {asset["id"] for asset in catalog["assets"] if asset["kind"] == "mesh"}

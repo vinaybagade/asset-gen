@@ -53,21 +53,18 @@ def read_json(path):
 
 
 def load_catalog(path):
-    """Load a catalog: a directory of one JSON file per asset plus a
-    shared.json (style/mesh prompts), or a single legacy catalog file."""
+    """Load a catalog: a directory of one JSON file per asset (each file's
+    prompt is fully self-contained), or a single legacy catalog file."""
     path = Path(path)
     if not path.is_dir():
         return read_json(path)
-    shared = read_json(path / "shared.json") if (path / "shared.json").is_file() else {}
     assets = []
     for file in sorted(path.glob("*.json")):
-        if file.name == "shared.json":
-            continue
         asset = read_json(file)
         if asset.get("id") != file.stem:
             raise ValueError(f"{file}: asset id {asset.get('id')!r} does not match file name {file.stem!r}")
         assets.append(asset)
-    return {**shared, "assets": assets}
+    return {"assets": assets}
 
 
 def write_json(path, value):
@@ -192,20 +189,9 @@ def make_job(config, catalog, asset, output=None):
     blender = dict(config["blender"])
     if asset.get("lod_triangles"):
         blender["lod_triangles"] = list(asset["lod_triangles"])
-    # Mesh prompts are shared, but the aircraft-specific requirements must
-    # only go to aircraft: appending them to scenery/props made FLUX fuse a
-    # jet into every non-aircraft reference. Non-aircraft meshes instead get
-    # an explicit "only the requested object" suffix.
-    if asset["kind"] == "mesh":
-        suffix = [catalog["mesh_prompt"]]
-        if asset.get("category") == "aircraft":
-            suffix.append(catalog.get("aircraft_prompt", ""))
-        else:
-            suffix.append(catalog.get("non_aircraft_prompt", ""))
-        mesh_suffix = " ".join(filter(None, suffix))
-    else:
-        mesh_suffix = ""
-    prompt = " ".join(filter(None, [catalog["style"], asset["prompt"], mesh_suffix]))
+    # Each asset's prompt is fully self-contained (style, framing, and
+    # category requirements are written into the asset file itself).
+    prompt = asset["prompt"]
     # Particle defaults come from pipeline.json, keyed by preset name; the
     # asset block overrides them field by field (mirrors lod_triangles above).
     particle = {}

@@ -35,11 +35,9 @@ class PipelineTests(unittest.TestCase):
     def test_load_catalog_directory_form(self):
         catalog = pipeline.load_catalog(pipeline.ROOT / "assets")
         self.assertEqual(len(catalog["assets"]), 31)
-        self.assertIn("style", catalog)
         self.assertEqual(catalog["assets"][0]["id"], "cargo_ship")  # sorted by file name
         bad = self.directory / "bad"
         bad.mkdir()
-        (bad / "shared.json").write_text("{}")
         (bad / "wrong.json").write_text('{"id": "other", "kind": "image", "category": "x", "seed": 1, "prompt": "p"}')
         with self.assertRaises(ValueError):
             pipeline.load_catalog(bad)

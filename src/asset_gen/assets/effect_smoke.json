@@ -5,7 +5,7 @@
   "seed": 1901,
   "width": 1024,
   "height": 1024,
-  "prompt": "A single soft billboard smoke puff texture, diffuse gray smoke cloud with soft edges, isolated on a plain white background, no other objects, no text.",
+  "prompt": "Realistic modern aviation game asset, physically plausible proportions, restrained surface detail readable at mobile-game scale, PBR materials, consistent neutral daylight, no text, no logos, no watermarks. A single soft billboard smoke puff texture, diffuse gray smoke cloud with soft edges, isolated on a plain white background, no other objects, no text.",
   "particle": {
     "preset": "smoke"
   }

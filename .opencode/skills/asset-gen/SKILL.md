@@ -48,8 +48,7 @@ require exactly one asset.
 ## Adding an asset
 
 Add one JSON file per asset under the catalog directory (`--config` file's
-`catalog`, default `src/asset_gen/assets/` in a checkout; shared prompts live in
-`shared.json` there): `id` must be lowercase and match the file name
+`catalog`, default `src/asset_gen/assets/` in a checkout): `id` must be lowercase and match the file name
 `[a-z][a-z0-9_]*`, unique; `kind` is `mesh` (needs `size_m` > 0), `image`, or
 `particle` (needs a `particle` block with a `preset`: smoke, fire, explosion,
 or contrail; defaults live in `pipeline.json`). Validate with
