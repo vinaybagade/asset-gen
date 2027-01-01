@@ -15,6 +15,7 @@ lives under the tool home (`ASSET_GEN_HOME`, default
 
 ## Preflight (always, in order)
 
+0. If `asset-gen` is not found: `uv tool install git+https://github.com/vinaybagade/asset-gen`.
 1. `asset-gen doctor` — if runtimes are missing, run `asset-gen setup`
    (components: tools, image, cuda, trellis). Do not hand-roll venv setup.
 2. `asset-gen models` — if weights are missing, `asset-gen models --download`
@@ -38,8 +39,10 @@ lives under the tool home (`ASSET_GEN_HOME`, default
 4. Verify: `asset-gen status --asset <id>` (all DONE), expected outputs exist
    (`model.glb`, `mesh_report.json`, or `texture.png` + `particle.json`).
 5. `asset-gen export-godot --asset <id> [--project <path>]` to copy into a
-   Godot project. Particle assets are built in Godot via
-   `ParticleEffect.from_preset("res://generated/<id>/particle.json")`.
+   Godot project. `--project` defaults to `./godot-preview` relative to the
+   current directory (created if missing) — run it from the project folder,
+   or pass an absolute path for another project. Particle assets are built
+   in Godot via `ParticleEffect.from_preset("res://generated/<id>/particle.json")`.
 
 Inputs: `--reference <png>` skips FLUX (particle assets then cut out the
 supplied PNG); `--mesh-file <glb>` skips TRELLIS for mesh assets. Both
@@ -47,8 +50,10 @@ require exactly one asset.
 
 ## Projects and adding assets
 
-New project: run `asset-gen init` in the project folder — it scaffolds a
-minimal `asset-gen.json` plus a commented `assets/example_prop.json` template.
+New project: run `asset-gen init` in the project folder (or
+`asset-gen init --path <dir>`) — it scaffolds a minimal `asset-gen.json`
+plus a commented `assets/example_prop.json` template; it refuses to
+overwrite existing files without `--force`.
 Config layers deep-merge (package defaults, then `~/.config/asset-gen/config.json`,
 then the project's `asset-gen.json` found by walking up from cwd; `--config`
 points at an explicit file). Asset files may use `//` and `/* */` comments.
