@@ -39,12 +39,12 @@ def resolve_output(value):
     return path.resolve() if path.is_absolute() else (Path.cwd() / path).resolve()
 
 
-STAGES = ("reference", "mesh", "blender", "pack", "cutout", "preset")
+STAGES = ("reference", "mesh", "articulate", "rig", "blender", "pack", "cutout", "preset")
 KIND_STAGES = {
-    "mesh": ("reference", "mesh", "blender", "pack"),
     "image": ("reference",),
     "particle": ("reference", "cutout", "preset"),
 }
+ANIMATIONS = {"whole_object", "articulated", "rigged"}
 CLIPS = {"idle", "bank_left", "bank_right", "pitch_up", "turntable"}
 
 
@@ -172,6 +172,10 @@ def validate(config, catalog):
             raise ValueError(f"A prompt and integer seed are required: {identity}")
         if asset["kind"] == "mesh" and asset.get("size_m", 0) <= 0:
             raise ValueError(f"size_m must be positive: {identity}")
+        if asset.get("animation", "whole_object") not in ANIMATIONS:
+            raise ValueError(f"{identity}: animation must be one of {sorted(ANIMATIONS)}")
+        if asset.get("animation") in {"articulated", "rigged"} and asset["kind"] != "mesh":
+            raise ValueError(f"{identity}: articulated/rigged animation requires kind mesh")
         if asset["kind"] == "particle":
             if not isinstance(asset.get("particle"), dict) or not asset["particle"].get("preset"):
                 raise ValueError(f"{identity}: particle assets require a particle block with a preset")
@@ -234,6 +238,7 @@ def make_job(config, catalog, asset, output=None):
     return {
         "asset": asset, "prompt": prompt, "image": image,
         "trellis": config["trellis"], "blender": blender, "particle": particle,
+        "animation": asset.get("animation", "whole_object"),
         "background_model": config.get("background_model") or config["trellis"].get("background_model"),
         "asset_dir": str((output or resolve_output(config["output_dir"])) / asset["id"]),
         "trellis_repo": str(resolve_runtime(config["runtimes"]["trellis_repo"])),
@@ -241,7 +246,18 @@ def make_job(config, catalog, asset, output=None):
 
 
 def stages_for(asset, requested):
-    allowed = KIND_STAGES[asset["kind"]]
+    if asset["kind"] == "mesh":
+        stages = ["reference", "mesh"]
+        if asset.get("animation") == "articulated":
+            stages.append("articulate")
+        elif asset.get("animation") == "rigged":
+            stages.append("rig")
+        stages += ["blender"]
+        if asset.get("animation") != "rigged":
+            stages.append("pack")  # rigged assets have no motion clips yet
+        allowed = tuple(stages)
+    else:
+        allowed = KIND_STAGES[asset["kind"]]
     if requested == "all":
         return allowed
     if requested not in allowed:
@@ -255,10 +271,22 @@ def outputs_for(job, stage):
         return [directory / "reference.png"]
     if stage == "mesh":
         return [directory / "raw.glb"]
+    if stage == "articulate":
+        return [directory / "articulation.json"]
+    if stage == "rig":
+        return [directory / "rigged.glb"]
     if stage == "cutout":
         return [directory / "texture.png"]
     if stage == "preset":
         return [directory / "particle.json"]
+    animation = job.get("animation", "whole_object")
+    if stage == "blender" and animation == "rigged":
+        return [directory / "model.glb", directory / "master.blend", directory / "mesh_report.json"]
+    if stage == "blender" and animation == "articulated":
+        return [directory / "model.glb", directory / "master.blend", directory / "mesh_report.json",
+                directory / "animations" / "articulated.glb",
+                *[directory / "frames" / "articulated" / f"{frame:04d}.png"
+                  for frame in range(1, job["blender"]["frames"] + 1)]]
     clips = job["blender"]["clips"] if job["asset"]["category"] == "aircraft" else ["turntable"]
     if stage == "blender":
         paths = [directory / "model.glb", directory / "master.blend", directory / "mesh_report.json"]
@@ -267,6 +295,8 @@ def outputs_for(job, stage):
         paths += [directory / "frames" / clip / f"{frame:04d}.png"
                   for clip in clips for frame in range(1, job["blender"]["frames"] + 1)]
         return paths
+    if animation == "articulated":
+        return [directory / "sheets" / "articulated.png", directory / "sheets" / "articulated.json"]
     return [directory / "sheets" / f"{clip}{suffix}"
             for clip in clips for suffix in (".png", ".json")]
 
@@ -288,6 +318,14 @@ def fingerprint(job, stage):
         value = {"blender": job["blender"], "asset": job["asset"]}
         inputs = [directory / "raw.glb"]
         worker = ROOT / "workers/blender_assets.py"
+    elif stage == "articulate":
+        value = {"animation": job.get("animation"), "seed": job["asset"]["seed"]}
+        inputs = [directory / "raw.glb"]
+        worker = ROOT / "workers" / "articulate.py"
+    elif stage == "rig":
+        value = {"animation": job.get("animation"), "seed": job["asset"]["seed"]}
+        inputs = [directory / "raw.glb"]
+        worker = ROOT / "workers" / "rig.py"
     elif stage == "cutout":
         value = {"background_model": job.get("background_model"), "seed": job["asset"]["seed"]}
         inputs = [directory / "reference.png"]
@@ -345,6 +383,8 @@ def command_for(config, job_path, stage):
         "pack": ("tools_python", "pack_frames.py"),
         # BiRefNet (einops/kornia/timm) lives in the TRELLIS venv, which
         # already uses it for mesh preprocessing.
+        "articulate": ("articulate_python", "articulate.py"),
+        "rig": ("rig_python", "rig.py"),
         "cutout": ("trellis_python", "cutout.py"),
         "preset": ("tools_python", "make_particle_preset.py"),
     }[stage]
@@ -363,6 +403,7 @@ def execute(config, job, stage, force=False, dry_run=False, source=None):
         print("  " + (f"import {source}" if source else " ".join(command)))
         return
     for required in {"mesh": ["reference.png"], "blender": ["raw.glb"], "pack": ["mesh_report.json"],
+                     "articulate": ["raw.glb"], "rig": ["raw.glb"],
                      "cutout": ["reference.png"], "preset": ["texture.png"]}.get(stage, []):
         if not (directory / required).is_file():
             if source and stage == "mesh":
@@ -381,7 +422,8 @@ def execute(config, job, stage, force=False, dry_run=False, source=None):
         if not Path(command[0]).is_file() and not shutil.which(command[0]):
             raise RuntimeError(f"Missing runtime {command[0]}; run `asset-gen setup --component "
                                + {"reference": "image", "mesh": "trellis", "pack": "tools", "blender": "tools",
-                                  "cutout": "trellis", "preset": "tools"}[stage] + "`")
+                                  "cutout": "trellis", "preset": "tools",
+                                  "articulate": "articulate", "rig": "rig"}[stage] + "`")
         log = directory / "logs" / f"{stage}.log"
         log.parent.mkdir(exist_ok=True)
         environment = dict(os.environ, PYTHONUNBUFFERED="1")

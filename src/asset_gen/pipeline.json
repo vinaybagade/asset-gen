@@ -4,6 +4,8 @@
     "image_python": ".venv-image/bin/python",
     "trellis_python": ".venv-trellis/bin/python",
     "tools_python": ".venv-tools/bin/python",
+    "articulate_python": ".venv-articulate/bin/python",
+    "rig_python": ".venv-rig/bin/python",
     "trellis_repo": "vendor/TRELLIS.2",
     "cuda_home": "vendor/cuda-12.4",
     "blender": "blender"

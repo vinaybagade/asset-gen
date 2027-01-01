@@ -85,6 +85,31 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(config["output_dir"], "out")
         self.assertEqual(catalog_path, self.directory / "game" / "assets")
 
+    def test_animation_modes_route_stages(self):
+        mesh = next(a for a in self.catalog["assets"] if a["kind"] == "mesh")
+        self.assertEqual(pipeline.stages_for(mesh, "all"), ("reference", "mesh", "blender", "pack"))
+        articulated = dict(mesh, animation="articulated")
+        self.assertEqual(pipeline.stages_for(articulated, "all"),
+                         ("reference", "mesh", "articulate", "blender", "pack"))
+        rigged = dict(mesh, animation="rigged")
+        self.assertEqual(pipeline.stages_for(rigged, "all"), ("reference", "mesh", "rig", "blender"))
+        with self.assertRaises(ValueError):
+            pipeline.stages_for(articulated, "rig")
+
+    def test_animation_outputs_and_validation(self):
+        mesh = next(a for a in self.catalog["assets"] if a["kind"] == "mesh")
+        job = pipeline.make_job(self.config, self.catalog, dict(mesh, animation="articulated"), self.directory)
+        self.assertEqual(job["animation"], "articulated")
+        self.assertEqual([p.name for p in pipeline.outputs_for(job, "articulate")], ["articulation.json"])
+        blender_outputs = pipeline.outputs_for(job, "blender")
+        self.assertIn("articulated.glb", [p.name for p in blender_outputs])
+        self.assertEqual([p.name for p in pipeline.outputs_for(job, "pack")],
+                         ["articulated.png", "articulated.json"])
+        bad = dict(mesh, animation="dancing")
+        self.catalog["assets"].append(bad)
+        with self.assertRaises(ValueError):
+            pipeline.validate(self.config, self.catalog)
+
     def test_catalog_and_config_valid(self):
         pipeline.validate(self.config, self.catalog)
 

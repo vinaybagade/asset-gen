@@ -240,8 +240,13 @@ export GODOT_BIN=/absolute/path/to/godot
 to correct an asset's orientation. Review the model before exporting it to a game.
 
 Aircraft currently receive idle, banking, pitching, and turntable clips.
-Other meshes receive a turntable. These are whole-object animations; moving
-parts require separate geometry and rigging.
+Other meshes receive a turntable. These are whole-object animations.
+
+Mesh assets can opt into part-level animation with `"animation"`:
+`"articulated"` runs Particulate (parts + joints) after TRELLIS and animates
+each part within its joint range in Blender; `"rigged"` runs UniRig
+(skeleton + skinning) and exports a skinned `model.glb` (no motion clips
+yet). Setup: `asset-gen setup --component articulate` / `--component rig`.
 
 ## Testing
 

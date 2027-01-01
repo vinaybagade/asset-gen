@@ -38,7 +38,10 @@ def main():
     args = parser.parse_args()
     job = json.loads(args.job.read_text())
     root = Path(job["asset_dir"])
-    clips = job["blender"]["clips"] if job["asset"]["category"] == "aircraft" else ["turntable"]
+    if job.get("animation") == "articulated":
+        clips = ["articulated"]
+    else:
+        clips = job["blender"]["clips"] if job["asset"]["category"] == "aircraft" else ["turntable"]
     for clip in clips:
         pack(root / "frames" / clip, root / "sheets", job["blender"]["frames"], job["blender"]["fps"])
 

@@ -94,13 +94,13 @@ def demo_geometry():
     return meshes
 
 
-def prepare_mesh(job):
+def prepare_mesh(job, source="raw.glb"):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     if job.get("demo"):
         meshes = demo_geometry()
     else:
-        bpy.ops.import_scene.gltf(filepath=str(Path(job["asset_dir"]) / "raw.glb"))
+        bpy.ops.import_scene.gltf(filepath=str(Path(job["asset_dir"]) / source))
         meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     if not meshes:
         raise RuntimeError("Input GLB has no mesh objects")
@@ -152,8 +152,8 @@ def prepare_mesh(job):
     return root, obj
 
 
-def export_glb(path, root, mesh, animated=False):
-    select([mesh, root])
+def export_glb(path, objects, animated=False):
+    select(objects)
     bpy.ops.export_scene.gltf(
         filepath=str(path), export_format="GLB", use_selection=True,
         export_yup=True, export_apply=True,
@@ -162,6 +162,113 @@ def export_glb(path, root, mesh, animated=False):
         export_image_format="AUTO", export_materials="EXPORT",
         export_cameras=False, export_lights=False,
     )
+
+
+def prepare_rigged(job):
+    """Import a UniRig rigged.glb without joining or decimation (skin weights
+    must survive). Size/rotation are applied on a parent root; the GLB
+    exporter bakes them with export_apply."""
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    bpy.ops.import_scene.gltf(filepath=str(Path(job["asset_dir"]) / "rigged.glb"))
+    objects = list(bpy.context.scene.objects)
+    if not objects:
+        raise RuntimeError("rigged.glb has no objects")
+    points = []
+    for obj in objects:
+        if obj.type == "MESH":
+            points += [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    if not points:
+        raise RuntimeError("rigged.glb has no mesh objects")
+    low = Vector([min(p[i] for p in points) for i in range(3)])
+    high = Vector([max(p[i] for p in points) for i in range(3)])
+    extent = max(high - low)
+    if extent <= 1e-8:
+        raise RuntimeError("Degenerate zero-sized rigged mesh")
+    root = bpy.data.objects.new("RigRoot", None)
+    bpy.context.collection.objects.link(root)
+    for obj in objects:
+        obj.parent = root
+        obj.matrix_parent_inverse = root.matrix_world.inverted()
+    root.location = -(low + high) / 2
+    root.scale = tuple(job["asset"]["size_m"] / extent for _ in range(3))
+    root.rotation_euler = [math.radians(v) for v in job["asset"].get("rotation_deg", [0, 0, 0])]
+    return root, objects
+
+
+def prepare_articulated(job):
+    """Import Particulate part meshes, scale them, and parent each part to
+    an empty at its joint pivot. Returns (root, [(empty, part_dict), ...])."""
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    report = json.loads((Path(job["asset_dir"]) / "articulation.json").read_text())
+    imported = []
+    for part in report["parts"]:
+        before = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.wm_obj(filepath=str(Path(job["asset_dir"]) / "articulate" / "eval" / part["mesh"]))
+        new = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
+        if not new:
+            raise RuntimeError(f"Part {part['mesh']} imported no mesh")
+        imported.append((new[0], part))
+    points = []
+    for obj, _ in imported:
+        points += [Vector(corner) for corner in obj.bound_box]
+    low = Vector([min(p[i] for p in points) for i in range(3)])
+    high = Vector([max(p[i] for p in points) for i in range(3)])
+    extent = max(high - low)
+    if extent <= 1e-8:
+        raise RuntimeError("Degenerate zero-sized articulated mesh")
+    center = (low + high) / 2
+    factor = job["asset"]["size_m"] / extent
+    root = bpy.data.objects.new("ArticulationRoot", None)
+    bpy.context.collection.objects.link(root)
+    pivots = []
+    for obj, part in imported:
+        obj.name = f"Part_{part['id']}"
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        obj.rotation_euler = [math.radians(v) for v in job["asset"].get("rotation_deg", [0, 0, 0])]
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        for vertex in obj.data.vertices:
+            vertex.co = (vertex.co - center) * factor
+        obj.data.update()
+        pivot = Vector(part.get("pivot", [0, 0, 0]))
+        empty = bpy.data.objects.new(f"Joint_{part['id']}", None)
+        empty.location = (pivot - center) * factor
+        bpy.context.collection.objects.link(empty)
+        empty.parent = root
+        obj.parent = empty
+        obj.matrix_parent_inverse = empty.matrix_world.inverted()
+        pivots.append((empty, part))
+    return root, pivots
+
+
+def animate_articulated(pivots, settings):
+    """Move every movable joint through its range once per clip."""
+    frames = settings["frames"]
+    from mathutils import Quaternion
+
+    base_locations = {empty: empty.location.copy() for empty, _ in pivots}
+    for empty, _ in pivots:
+        empty.animation_data_clear()
+        empty.rotation_mode = "QUATERNION"
+    for frame in range(1, frames + 2):
+        t = (frame - 1) / frames
+        swing = math.sin(math.pi * t)  # 0 -> 1 -> 0 across the clip
+        for empty, part in pivots:
+            joint_type = part.get("type", "fixed")
+            low, high = part.get("range", [0.0, 0.0])
+            if joint_type == "revolute":
+                angle = math.radians(low + (high - low) * swing)
+                empty.rotation_quaternion = Quaternion(Vector(part.get("axis", [0, 0, 1])), angle)
+                empty.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+            elif joint_type == "prismatic":
+                offset = low + (high - low) * swing
+                empty.location = base_locations[empty] + Vector(part.get("axis", [0, 0, 1])) * offset
+                empty.keyframe_insert(data_path="location", frame=frame)
+    bpy.context.scene.frame_set(1)
 
 
 def setup_render(job):
@@ -253,6 +360,43 @@ def main():
     job = json.loads(args.job.read_text())
     output = Path(job["asset_dir"])
     output.mkdir(parents=True, exist_ok=True)
+    animation = job.get("animation", "whole_object")
+    if animation == "rigged":
+        root, objects = prepare_rigged(job)
+        export_glb(output / "model.glb", objects)
+        bpy.ops.wm.save_as_mainfile(filepath=str(output / "master.blend"))
+        (output / "mesh_report.json").write_text(json.dumps({
+            "id": job["asset"]["id"], "max_extent_m": job["asset"]["size_m"],
+            "clips": [], "animation_type": "rigged (UniRig); no motion clips yet",
+        }, indent=2) + "\n")
+        print("ASSET_EXPORT_COMPLETE", output)
+        return
+    if animation == "articulated":
+        root, pivots = prepare_articulated(job)
+        objects = [root] + [o for pair in pivots for o in pair]
+        setup_render(job)
+        scene = bpy.context.scene
+        scene.frame_start = 1
+        scene.frame_end = job["blender"]["frames"] + 1
+        export_glb(output / "model.glb", objects)
+        animate_articulated(pivots, job["blender"])
+        (output / "animations").mkdir(exist_ok=True)
+        export_glb(output / "animations" / "articulated.glb", objects, animated=True)
+        frame_directory = output / "frames" / "articulated"
+        frame_directory.mkdir(parents=True, exist_ok=True)
+        for frame in range(1, job["blender"]["frames"] + 1):
+            scene.frame_set(frame)
+            scene.render.filepath = str(frame_directory / f"{frame:04d}.png")
+            bpy.ops.render.render(write_still=True)
+        scene.frame_set(1)
+        bpy.ops.wm.save_as_mainfile(filepath=str(output / "master.blend"))
+        (output / "mesh_report.json").write_text(json.dumps({
+            "id": job["asset"]["id"], "max_extent_m": job["asset"]["size_m"],
+            "clips": ["articulated"], "frames_per_clip": job["blender"]["frames"],
+            "fps": job["blender"]["fps"], "animation_type": "articulated (Particulate joints)",
+        }, indent=2) + "\n")
+        print("ASSET_EXPORT_COMPLETE", output)
+        return
     root, mesh = prepare_mesh(job)
     original_triangles = triangles(mesh)
     settings = job["blender"]
@@ -268,7 +412,7 @@ def main():
             current.parent = root
             limit_triangles(current, budget)
         path = output / ("model.glb" if i == 0 else f"lod_{i}.glb")
-        export_glb(path, root, current)
+        export_glb(path, [current, root])
         lods.append({"file": path.name, "triangles": triangles(current), "budget": budget})
         if i:
             bpy.data.objects.remove(current, do_unlink=True)
@@ -281,7 +425,7 @@ def main():
     animation_directory.mkdir(exist_ok=True)
     for clip in clips:
         animate(root, clip, settings, job["asset"]["size_m"])
-        export_glb(animation_directory / f"{clip}.glb", root, mesh, animated=True)
+        export_glb(animation_directory / f"{clip}.glb", [mesh, root], animated=True)
         frame_directory = output / "frames" / clip
         frame_directory.mkdir(parents=True, exist_ok=True)
         for stale in frame_directory.glob("*.png"):

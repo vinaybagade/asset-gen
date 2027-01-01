@@ -41,7 +41,7 @@ def clone(url, directory, revision=None, env=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--component", choices=["tools", "image", "trellis"], required=True)
+    parser.add_argument("--component", choices=["tools", "image", "trellis", "articulate", "rig"], required=True)
     parser.add_argument("--home", type=Path, default=None, help="tool home (default: ASSET_GEN_HOME or ~/.local/share/asset-gen)")
     args = parser.parse_args()
     global ROOT
@@ -65,7 +65,7 @@ def main():
         environment["PATH"] = str(cuda / "bin") + os.pathsep + environment["PATH"]
         environment["LD_LIBRARY_PATH"] = str(cuda / "lib64") + os.pathsep + environment.get("LD_LIBRARY_PATH", "")
     venv = ROOT / f".venv-{args.component}"
-    version = "3.10" if args.component == "trellis" else "3.12"
+    version = {"trellis": "3.10", "articulate": "3.10", "rig": "3.11"}.get(args.component, "3.12")
     if not venv.exists():
         venv.parent.mkdir(parents=True, exist_ok=True)
         run([uv, "venv", "--seed", "--python", version, venv])
@@ -81,6 +81,27 @@ def main():
             extra=("--index-url", "https://download.pytorch.org/whl/cu128"))
         pip(f"git+https://github.com/huggingface/diffusers.git@{DIFFUSERS_REVISION}",
             "transformers>=4.57,<6", "accelerate>=1.10,<2", "safetensors", "Pillow>=11,<13", "sentencepiece")
+    elif args.component == "articulate":
+        # Particulate (Python 3.10, torch 2.4 / CUDA 12.4). It bundles
+        # PartField feature extraction; the checkpoint downloads on first use.
+        vendor = ROOT / "vendor"
+        vendor.mkdir(exist_ok=True)
+        clone("https://github.com/RuiningLi/particulate.git", vendor / "Particulate")
+        pip("torch==2.4.0", "torchvision==0.19.0",
+            extra=("--index-url", "https://download.pytorch.org/whl/cu124"))
+        if (vendor / "Particulate" / "requirements.txt").is_file():
+            run([uv, "pip", "install", "--python", python,
+                 "-r", str(vendor / "Particulate" / "requirements.txt")], env=environment)
+    elif args.component == "rig":
+        # UniRig (Python 3.11, torch >= 2.3.1). spconv/torch_scatter wheels
+        # are CUDA-version specific; follow the repo README if pip fails.
+        vendor = ROOT / "vendor"
+        vendor.mkdir(exist_ok=True)
+        clone("https://github.com/VAST-AI-Research/UniRig.git", vendor / "UniRig")
+        pip("torch", "torchvision", "numpy==1.26.4")
+        if (vendor / "UniRig" / "requirements.txt").is_file():
+            run([uv, "pip", "install", "--python", python,
+                 "-r", str(vendor / "UniRig" / "requirements.txt")], env=environment)
     else:
         vendor = ROOT / "vendor"
         vendor.mkdir(exist_ok=True)

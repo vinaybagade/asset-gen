@@ -61,9 +61,12 @@ points at an explicit file). Asset files may use `//` and `/* */` comments.
 Add one JSON file per asset under the catalog directory: `id` must be lowercase
 `[a-z][a-z0-9_]*` and match the file name; `kind` is `mesh` (needs `size_m` > 0),
 `image`, or `particle` (needs a `particle` block with a `preset`: smoke, fire,
-explosion, or contrail). Each `prompt` is fully self-contained — style, framing,
-and asset-specific rules all live in that file. Validate with `asset-gen list`
-(it validates on load) before generating.
+explosion, or contrail). Mesh assets may set `"animation"` to
+`"articulated"` (Particulate parts/joints; needs `asset-gen setup --component
+articulate`) or `"rigged"` (UniRig skeleton + skinning; needs `--component
+rig`); default is whole-object. Each `prompt` is fully self-contained —
+style, framing, and asset-specific rules all live in that file. Validate
+with `asset-gen list` (it validates on load) before generating.
 
 ## Guardrails
 
