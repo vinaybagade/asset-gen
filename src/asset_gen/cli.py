@@ -529,8 +529,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "setup":
         return run_setup(args.component, args.home)
-    config = read_json(resolve(args.config))
-    catalog = read_json(resolve(config["catalog"], Path(args.config).resolve().parent))
+    config_path = Path(args.config).expanduser()
+    if not config_path.is_absolute():
+        config_path = Path.cwd() / config_path
+    config = read_json(config_path)
+    catalog = read_json(resolve(config["catalog"], config_path.parent))
     validate(config, catalog)
     if args.command == "models":
         return model_status(config, args.download)
