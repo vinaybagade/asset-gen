@@ -27,10 +27,10 @@ def resolve_runtime(value):
     other relative paths against the package root, absolute paths as-is."""
     path = Path(value).expanduser()
     if path.is_absolute():
-        return path.resolve()
+        return path
     if path.parts and (path.parts[0].startswith(".venv-") or path.parts[0] == "vendor"):
-        return (tool_home() / path).resolve()
-    return (ROOT / path).resolve()
+        return tool_home() / path
+    return ROOT / path
 
 
 def resolve_output(value):
