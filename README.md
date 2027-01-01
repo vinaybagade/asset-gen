@@ -32,23 +32,15 @@ device is visible, e.g. `CUDA_VISIBLE_DEVICES= asset-gen run
 
 ## Input
 
-Each run selects an asset from the catalog directory (`src/asset_gen/assets/`,
-one `<id>.json` file per asset (each prompt is fully self-contained)). An entry describes
-what to generate and supplies its ID, category, seed, size, and orientation.
+Each run selects an asset from the catalog directory: one `<id>.json` file per
+asset, each with a fully self-contained prompt (style, framing rules, and any
+asset-specific requirements are all written into that file's `prompt` — nothing
+is shared between assets). Asset files may use `//` and `/* */` comments.
 
-For example, add a file `assets/example_prop.json` containing:
-
-```json
-{
-  "id": "example_prop",
-  "kind": "mesh",
-  "category": "scenery",
-  "prompt": "A single weathered granite boulder, isolated on a plain white background.",
-  "seed": 42,
-  "size_m": 2.0,
-  "rotation_deg": [0, 0, 0]
-}
-```
+Start a new project with `asset-gen init`, which scaffolds a minimal
+`asset-gen.json` and a commented `assets/example_prop.json` template. To add an
+asset by hand, copy that template, rename it to `<id>.json`, and fill in the
+fields (see the comments in the file).
 
 You can start from any of these inputs:
 
@@ -113,6 +105,15 @@ directory; use `--config` to point at a different catalog. The root
 `pipeline.py` remains as a backwards-compatible shim for checkouts.
 
 ## How to run
+
+Scaffold a project first (creates `asset-gen.json` and a commented
+`assets/example_prop.json` template in the current directory):
+
+```bash
+asset-gen init
+```
+
+Then:
 
 ```bash
 # Check the installation and CUDA operations.
@@ -217,7 +218,7 @@ Request access through your Hugging Face account, then sign in locally:
 
 Model weights download on first use and are cached. Inference runs locally.
 
-Set the Blender executable in `pipeline.json` if it is not on your `PATH`.
+Set the Blender executable in a project or global config if it is not on your `PATH`.
 The full test uses the bundled Godot binary when available; otherwise set:
 
 ```bash
@@ -226,11 +227,14 @@ export GODOT_BIN=/absolute/path/to/godot
 
 ## Configuration
 
-- `src/asset_gen/assets/`: one JSON file per asset, each with a fully self-contained prompt.
-- `src/asset_gen/pipeline.json`: models, runtime paths, mesh budgets, rendering,
-  and particle preset defaults (per-asset `particle` blocks override them).
-  Pass `--config /path/to/your.json` to use a project-specific configuration;
-  its `catalog` path is resolved relative to the config file.
+- `src/asset_gen/pipeline.json`: package defaults — models, runtime paths,
+  mesh budgets, rendering, and particle preset defaults. Never edited by users.
+- `~/.config/asset-gen/config.json`: optional global overrides (Blender path, etc.).
+- `asset-gen.json` in a project: a partial override (usually just `catalog` and
+  `output_dir`), found by walking up from the current directory; `--config` picks
+  an explicit file instead. Layers deep-merge in the order above, and a `catalog`
+  path is resolved relative to the file that set it.
+- `assets/`: one JSON file per asset, each with a fully self-contained prompt.
 
 `size_m` sets the largest bounding-box dimension in meters. Use `rotation_deg`
 to correct an asset's orientation. Review the model before exporting it to a game.

@@ -45,14 +45,20 @@ Inputs: `--reference <png>` skips FLUX (particle assets then cut out the
 supplied PNG); `--mesh-file <glb>` skips TRELLIS for mesh assets. Both
 require exactly one asset.
 
-## Adding an asset
+## Projects and adding assets
 
-Add one JSON file per asset under the catalog directory (`--config` file's
-`catalog`, default `src/asset_gen/assets/` in a checkout): `id` must be lowercase and match the file name
-`[a-z][a-z0-9_]*`, unique; `kind` is `mesh` (needs `size_m` > 0), `image`, or
-`particle` (needs a `particle` block with a `preset`: smoke, fire, explosion,
-or contrail; defaults live in `pipeline.json`). Validate with
-`asset-gen list` (it validates on load) before generating.
+New project: run `asset-gen init` in the project folder — it scaffolds a
+minimal `asset-gen.json` plus a commented `assets/example_prop.json` template.
+Config layers deep-merge (package defaults, then `~/.config/asset-gen/config.json`,
+then the project's `asset-gen.json` found by walking up from cwd; `--config`
+points at an explicit file). Asset files may use `//` and `/* */` comments.
+
+Add one JSON file per asset under the catalog directory: `id` must be lowercase
+`[a-z][a-z0-9_]*` and match the file name; `kind` is `mesh` (needs `size_m` > 0),
+`image`, or `particle` (needs a `particle` block with a `preset`: smoke, fire,
+explosion, or contrail). Each `prompt` is fully self-contained — style, framing,
+and asset-specific rules all live in that file. Validate with `asset-gen list`
+(it validates on load) before generating.
 
 ## Guardrails
 
