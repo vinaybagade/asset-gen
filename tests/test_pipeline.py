@@ -185,6 +185,24 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             cutout_worker.validate_alpha(empty)
 
+    def test_export_godot_relative_project_resolves_against_cwd(self):
+        import os
+        self.config["output_dir"] = str(self.directory / "assets")
+        asset = next(a for a in self.catalog["assets"] if a["kind"] == "mesh")
+        root = Path(self.config["output_dir"]) / asset["id"]
+        root.mkdir(parents=True)
+        (root / "model.glb").write_bytes(b"test")
+        (root / "mesh_report.json").write_text("{}")
+        work = self.directory / "game"
+        work.mkdir()
+        old = os.getcwd()
+        try:
+            os.chdir(work)
+            pipeline.export_godot(self.config, [asset], "godot-preview")
+        finally:
+            os.chdir(old)
+        self.assertTrue((work / "godot-preview" / "generated" / asset["id"] / "model.glb").is_file())
+
     def test_export_godot_particle_copies_texture_and_preset(self):
         self.config["output_dir"] = str(self.directory / "assets")
         asset = next(a for a in self.catalog["assets"] if a["id"] == "effect_smoke")

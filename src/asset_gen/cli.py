@@ -412,7 +412,8 @@ def execute(config, job, stage, force=False, dry_run=False, source=None):
 
 
 def export_godot(config, assets, target):
-    target = resolve(target)
+    # --project is relative to the caller's project directory, not the package.
+    target = resolve_output(target)
     index = []
     for asset in assets:
         source = resolve_output(config["output_dir"]) / asset["id"]
