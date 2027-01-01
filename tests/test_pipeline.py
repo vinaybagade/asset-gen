@@ -71,6 +71,20 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(config["image"]["model"], self.config["image"]["model"])  # inherited
         self.assertEqual(catalog_path, self.directory / "assets")
 
+    def test_load_config_discovers_project_file_by_walking_up(self):
+        import os
+        project = self.directory / "game" / "sub"
+        project.mkdir(parents=True)
+        (self.directory / "game" / "asset-gen.json").write_text('{"catalog": "assets", "output_dir": "out"}')
+        old = os.getcwd()
+        try:
+            os.chdir(project)
+            config, catalog_path = pipeline.load_config()
+        finally:
+            os.chdir(old)
+        self.assertEqual(config["output_dir"], "out")
+        self.assertEqual(catalog_path, self.directory / "game" / "assets")
+
     def test_catalog_and_config_valid(self):
         pipeline.validate(self.config, self.catalog)
 

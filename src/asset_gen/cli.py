@@ -635,17 +635,28 @@ def deep_merge(base, override):
     return merged
 
 
-def load_config(config_path):
+def discover_project_config():
+    """Nearest asset-gen.json walking up from the current directory, or None."""
+    for directory in (Path.cwd(), *Path.cwd().parents):
+        candidate = directory / "asset-gen.json"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def load_config(config_path=None):
     """Merge config layers: package defaults, then global
     (~/.config/asset-gen/config.json), then the project file.
 
-    Returns (config, catalog_path); the catalog path is resolved relative
-    to whichever layer last set it.
+    With no explicit path, the project file is discovered by walking up
+    from the current directory. Returns (config, catalog_path); the catalog
+    path is resolved relative to whichever layer last set it.
     """
     config = read_json(ROOT / "pipeline.json")
     catalog_source = ROOT
     global_path = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "asset-gen" / "config.json"
-    layers = [(global_path, global_path.is_file()), (config_path, True)]
+    project_path = config_path or discover_project_config()
+    layers = [(global_path, global_path.is_file()), (project_path, project_path is not None)]
     for path, present in layers:
         if not present:
             continue
@@ -658,7 +669,8 @@ def load_config(config_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default=str(ROOT / "pipeline.json"))
+    parser.add_argument("--config", default=None,
+                        help="project config file (default: nearest asset-gen.json walking up from cwd)")
     sub = parser.add_subparsers(dest="command", required=True)
     health = sub.add_parser("doctor")
     health.add_argument("--deep", action="store_true", help="exercise FlashAttention, mesh and raster CUDA operations")
@@ -692,9 +704,11 @@ def main(argv=None):
         return init_project(args.path, args.force)
     if args.command == "setup":
         return run_setup(args.component, args.home)
-    config_path = Path(args.config).expanduser()
-    if not config_path.is_absolute():
-        config_path = Path.cwd() / config_path
+    config_path = None
+    if args.config:
+        config_path = Path(args.config).expanduser()
+        if not config_path.is_absolute():
+            config_path = Path.cwd() / config_path
     config, catalog_path = load_config(config_path)
     catalog = load_catalog(catalog_path)
     validate(config, catalog)

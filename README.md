@@ -101,7 +101,7 @@ asset-gen doctor --deep  # check runtimes and CUDA operations
 Tool state (venvs, `vendor/`, lockfiles) lives under the tool home
 (`ASSET_GEN_HOME`, default `~/.local/share/asset-gen`), never inside a game
 project. Output defaults to `./output/assets` relative to your current
-directory; use `--config` to point at a different catalog. The root
+directory. A project `asset-gen.json` is discovered by walking up from the current directory; `--config` points at an explicit file instead. The root
 `pipeline.py` remains as a backwards-compatible shim for checkouts.
 
 ## How to run
@@ -248,7 +248,7 @@ parts require separate geometry and rigging.
 Run the real-model test, including artifact checks and Godot playback:
 
 ```bash
-python3 -m asset_gen.scripts.test_pipeline --asset player_jet
+PYTHONPATH=src python3 -m asset_gen.scripts.test_pipeline --asset player_jet  # checkout dev tool
 ```
 
 Add `--quick` for a smaller reconstruction and fewer rendered frames.
